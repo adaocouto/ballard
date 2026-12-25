@@ -1,6 +1,6 @@
 <!-- NomeDoApp = "Idade Gestacional pelo Ballard" -->
-<!-- AndroidVersionName = "1.15.12.24"; VersionName = "1.15.12.24" -->
-<!-- AndroidVersionCode = "263582039"; VersionCode = "263582039"; BuildTimestamp = "2026-12-24T20:39:47.242310-03:00" -->
+<!-- AndroidVersionName = "1.15.12.25"; VersionName = "1.15.12.25" -->
+<!-- AndroidVersionCode = "263591905"; VersionCode = "263591905"; BuildTimestamp = "2026-12-25T19:05:01.195408-03:00" -->
 <!DOCTYPE html>
 
 <html lang="pt-BR">
@@ -832,7 +832,30 @@ dialog.ballardGuide{inset:var(--safe-top) var(--safe-right) var(--safe-bottom) v
 })();
 </script>
 <script>
-
+// REF12: one resize decision for the page, tables, dialogs and touch owner.
+const ballardIPhone=/iPhone|iPod/i.test(navigator.userAgent);
+const ballardResize=ballardIPhone?'ballard:geometry':'resize';
+if(ballardIPhone){
+  const vv=window.visualViewport, vk=navigator.virtualKeyboard;
+  function geometry(){
+    const el=document.activeElement;
+    const editing=el?.isContentEditable||el?.matches('textarea:not([readonly]),input:not([readonly]),select');
+    const keyboard=vk?.boundingRect?.height||0;
+    return [innerWidth,vv?.width,vv?.scale,screen.orientation?.angle,window.orientation,
+      keyboard,editing||keyboard?[innerHeight,vv?.height,vv?.offsetTop].join(':'):''].join('|');
+  }
+  let previous=geometry();
+  function changed(e){
+    const current=geometry();
+    if(current===previous&&e.type!=='orientationchange')return;
+    previous=current;
+    window.dispatchEvent(new Event(ballardResize));
+  }
+  window.addEventListener('resize',changed,{passive:true});
+  vv?.addEventListener('resize',changed,{passive:true});
+  window.addEventListener('orientationchange',changed);
+  vk?.addEventListener?.('geometrychange',changed);
+}
 (() => {
   'use strict';
 
@@ -1265,7 +1288,7 @@ dialog.ballardGuide{inset:var(--safe-top) var(--safe-right) var(--safe-bottom) v
     function shift(g,delta){
       const max=g.box.scrollWidth-g.box.clientWidth;
       g.position=Math.max(0,Math.min(max,g.position-delta));
-      g.box.scrollLeft=g.position;
+      if(!ballardIPhone||g.box.scrollLeft!==g.position)g.box.scrollLeft=g.position;
       return g.position>0&&g.position<max;
     }
     function tick(now){
@@ -1300,6 +1323,7 @@ dialog.ballardGuide{inset:var(--safe-top) var(--safe-right) var(--safe-bottom) v
       }
       if(e.cancelable)e.preventDefault();
       const advance=(x-g.extreme)*g.dir;
+      if(ballardIPhone&&advance===0)return;
       if(advance<0&&advance>-12)return;
       if(advance<=-12)g.dir=-g.dir;
       shift(g,x-g.extreme);
@@ -1317,7 +1341,7 @@ dialog.ballardGuide{inset:var(--safe-top) var(--safe-right) var(--safe-bottom) v
       }
       suppressTap=false;
     },true);
-    for(const name of ['wheel','touchcancel','keydown','focusin','pagehide','visibilitychange','resize','pointercancel','toggle'])
+    for(const name of ['wheel','touchcancel','keydown','focusin','pagehide','visibilitychange',ballardResize,...(ballardIPhone?[]:['pointercancel']),'toggle'])
       window.addEventListener(name,cancel,{capture:true,passive:true});
   }
 
@@ -1364,9 +1388,9 @@ dialog.ballardGuide{inset:var(--safe-top) var(--safe-right) var(--safe-bottom) v
       });
     });
   }
-  for(const name of ['touchstart','pointerdown','wheel','keydown','focusin','ballard:back','planoc:help-navigation'])
+  for(const name of ['touchstart',...(ballardIPhone?[]:['pointerdown']),'wheel','keydown','focusin','ballard:back','planoc:help-navigation'])
     document.addEventListener(name,cancelViewportFit,{capture:true,passive:true});
-  window.addEventListener('resize',fitPageFocus);
+  window.addEventListener(ballardResize,fitPageFocus);
   function focusOption(option, { preserveHorizontalScroll = false, suppressVerticalScroll = false } = {}) {
     if (!option) return;
     setRovingOption(option);
@@ -1665,7 +1689,7 @@ dialog.ballardGuide{inset:var(--safe-top) var(--safe-right) var(--safe-bottom) v
       const observer = new window.ResizeObserver(updateSummaryHeight);
       observer.observe(getElement('resultsSummary'));
     } else {
-      window.addEventListener('resize', updateSummaryHeight);
+      window.addEventListener(ballardResize, updateSummaryHeight);
     }
     resetAll({ initial: true });
     initializeLanguageSelector();
@@ -1988,7 +2012,7 @@ dialog.ballardGuide{inset:var(--safe-top) var(--safe-right) var(--safe-bottom) v
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7M21 3 10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>
 </a>
     </div><!-- /legal-bars-group -->
-<div class="signature-block signature-with-arrow return-top"><div class="signature-text"><strong>Desenvolvido por Adão L. L. Couto</strong><br><span class="version-name">1.15.12.24</span></div><button class="top-arrow" data-go-top type="button" aria-label="Voltar ao início" title="Voltar ao início" data-top-label-pt="Voltar ao início" data-top-label-en="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+<div class="signature-block signature-with-arrow return-top"><div class="signature-text"><strong>Desenvolvido por Adão L. L. Couto</strong><br><span class="version-name">1.15.12.25</span></div><button class="top-arrow" data-go-top type="button" aria-label="Voltar ao início" title="Voltar ao início" data-top-label-pt="Voltar ao início" data-top-label-en="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
 </div>
 <dialog id="guideBox" class="ballardGuide" aria-labelledby="guideHeading">
 <div class="guideBar"><button type="button" id="guideBack"></button><button type="button" id="guideIndex"></button><button type="button" id="guideClose"></button></div>
@@ -2011,9 +2035,9 @@ function keyboardOpen(){if(!editor(document.activeElement))return false;if(navig
 document.addEventListener('focus',e=>{if(editor(e.target))observeKeyboard(e.target,e.relatedTarget);},true);
 function stop(){if(gestureFrame!==null)cancelAnimationFrame(gestureFrame);gestureFrame=null;gesture?.owner?.classList.remove('planoc-gesture-active');gesture=null;}
 document.addEventListener('ballard:back',stop);
-function onResize(){observeKeyboard(document.activeElement);if(gesture&&(keyboardOpen()||!ownerStillValid(gesture)))stop();}
-visualViewport?.addEventListener('resize',onResize,{passive:true});window.addEventListener('resize',onResize,{passive:true});
-function cancelNavigation(){document.dispatchEvent(new Event('planoc:help-navigation'));window.scrollTo({top:window.scrollY,left:window.scrollX,behavior:'instant'});}
+function onResize(){if(ballardIPhone&&window.visualViewport?.scale>1)stop();observeKeyboard(document.activeElement);if(gesture&&(keyboardOpen()||!ownerStillValid(gesture)))stop();}
+if(!ballardIPhone)visualViewport?.addEventListener('resize',onResize,{passive:true});window.addEventListener(ballardResize,onResize,{passive:true});
+function cancelNavigation(){document.dispatchEvent(new Event('planoc:help-navigation'));if(!ballardIPhone)window.scrollTo({top:window.scrollY,left:window.scrollX,behavior:'instant'});}
 
 // E13 — um proprietário, deslocamento temporal contínuo, sem âncoras por linha.
 const protectedSurface='input,textarea,select,[contenteditable]:not([contenteditable="false"]),.score-scroller,[data-independent-horizontal-scroll]';
@@ -2036,7 +2060,7 @@ function gestureStep(g,elapsed){
  if(Math.abs(actual-g.position)>EPS)g.position=actual;
  const limit=scrollLimit(g.owner),speed=matchMedia('(prefers-reduced-motion: reduce)').matches?gestureReducedSpeed:gestureSpeed;
  g.position=Math.max(0,Math.min(limit,g.position+g.direction*speed*elapsed/1000));
- g.owner.scrollTo({top:g.position,behavior:'instant'});
+ if(!ballardIPhone||g.owner.scrollTop!==g.position)g.owner.scrollTo({top:g.position,behavior:'instant'});
  return g.direction>0?g.position<limit:g.position>0;
 }
 function scheduleGesture(g){
@@ -2064,7 +2088,7 @@ function finishContact(g){
   const distance=speed*dt/1000*Math.max(0,1-(elapsed+dt/2)/duration);
   elapsed+=dt;
   g.position=Math.max(0,Math.min(limit,g.position+g.direction*distance));
-  g.owner.scrollTo({top:g.position,behavior:'instant'});
+  if(!ballardIPhone||g.owner.scrollTop!==g.position)g.owner.scrollTo({top:g.position,behavior:'instant'});
   if(elapsed>=duration||(g.direction>0?g.position>=limit:g.position<=0)){stop();return;}
   gestureFrame=requestAnimationFrame(frame);
  }
@@ -2075,8 +2099,7 @@ window.addEventListener('touchstart',e=>{
  if(e.touches.length!==1||!(e.target instanceof Element)||e.target.closest(protectedSurface)||keyboardOpen())return;
  const t=e.touches[0];if(t.clientX<=24||t.clientX>=innerWidth-24)return;
  const owner=scrollOwner(e.target);if(!owner||scrollLimit(owner)<=0)return;
- // Pointer e touch alimentam a mesma sessão, inclusive nos espaços livres
- // de contêineres com campos protegidos, onde touchmove pode ter limiar maior.
+ if(ballardIPhone&&window.visualViewport?.scale>1)return;
  gesture={origin:e.target,owner,id:t.identifier,x:t.clientX,y:t.clientY,extremeY:t.clientY,direction:0,recognized:false,position:owner.scrollTop,lastTime:0,lastMoveTime:0,lastAppliedY:t.clientY,retreatPeak:0,holdDelay:gestureHoldMs,sampleY:t.clientY,sampleTime:0,sampleDirection:0,sampleSpeed:0,contactTime:performance.now(),velocity:0,didHold:false,released:false};
 },{capture:true,passive:false});
 function handleMotion(g,x,y,event){
@@ -2100,7 +2123,7 @@ function handleMotion(g,x,y,event){
   const selection=window.getSelection();if(selection&&!selection.isCollapsed&&selection.containsNode(g.origin,true)){stop();return;}
   if(!event.cancelable){stop();return;}
   event.preventDefault();g.recognized=true;g.direction=dy<0?1:-1;suppress=true;
-  cancelNavigation();const focused=document.activeElement;if(editor(focused))focused.blur();cancelNavigation();
+  cancelNavigation();const focused=document.activeElement;if(editor(focused))focused.blur();if(!ballardIPhone)cancelNavigation();
   g.owner.classList.add('planoc-gesture-active');g.position=g.owner.scrollTop;
  }else{
   if(!event.cancelable){stop();return;}event.preventDefault();
@@ -2122,14 +2145,14 @@ function handleMotion(g,x,y,event){
  const delta=g.lastAppliedY-y;g.lastAppliedY=g.extremeY=y;
  if(Math.abs(g.owner.scrollTop-g.position)>EPS)g.position=g.owner.scrollTop;
  g.position=Math.max(0,Math.min(scrollLimit(g.owner),g.position+delta));
- g.owner.scrollTo({top:g.position,behavior:'instant'});scheduleGesture(g);
+ if(!ballardIPhone||g.owner.scrollTop!==g.position)g.owner.scrollTo({top:g.position,behavior:'instant'});scheduleGesture(g);
 }
-// Pointermove antecipa o limiar de touchmove também nos espaços livres.
-// A sessão nasce exclusivamente de toque elegível; ambos os eventos
-// alimentam a mesma máquina sem duplicar deslocamento nem frames.
+// On iPhone, Touch Events own the complete session.
+if(!ballardIPhone){
 window.addEventListener('pointermove',e=>{const g=gesture;if(g&&e.pointerType==='touch'&&e.isPrimary&&e.cancelable)handleMotion(g,e.clientX,e.clientY,e);},{capture:true,passive:false});
 document.addEventListener('pointercancel',e=>{if(e.pointerType==='touch'&&e.isPrimary)stop();},{passive:true});
 document.addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&e.isPrimary&&gesture?.recognized)finishContact(gesture);},{passive:true});
+}
 window.addEventListener('touchmove',e=>{
  const g=gesture;if(!g)return;
  if(e.touches.length!==1||!ownerStillValid(g)||keyboardOpen()){stop();return;}
@@ -2253,7 +2276,7 @@ window.addEventListener('pagehide',stop);document.addEventListener('visibilitych
     fit();
   }
   document.addEventListener('ballardLanguage',localize);
-  window.addEventListener('resize',fit);
+  window.addEventListener(ballardResize,fit);
   let guideFrame=0;
   function cancelGuideFit(){cancelAnimationFrame(guideFrame);guideFrame=0}
   function fitFocusedItem(){
@@ -2271,10 +2294,10 @@ window.addEventListener('pagehide',stop);document.addEventListener('visibilitych
       });
     });
   }
-  for(const event of ['wheel','touchstart','pointerdown','keydown','focusin','ballard:back'])
+  for(const event of ['wheel','touchstart',...(ballardIPhone?[]:['pointerdown']),'keydown','focusin','ballard:back'])
     document.addEventListener(event,cancelGuideFit,{capture:true,passive:true});
-  window.addEventListener('resize',fitFocusedItem);
-  window.visualViewport?.addEventListener('resize',fitFocusedItem);
+  window.addEventListener(ballardResize,fitFocusedItem);
+  if(!ballardIPhone)window.visualViewport?.addEventListener('resize',fitFocusedItem);
   if(window.ResizeObserver){const observer=new ResizeObserver(fit);origins.forEach(([host])=>observer.observe(host))}
   localize();
   function askOutside(e){
