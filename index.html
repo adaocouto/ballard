@@ -338,7 +338,6 @@ button.clean-btn{min-width:44px;min-height:44px;font-size:1rem}
 .reference-table{border-color:#cddbea}
 .reference-table th{background:#dbeafe}
 .score > div,.summary-value,.reference-score{transition:background-color .15s ease}
-.auto-updated{background:#bfdbfe!important}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:1100px){.ballard-layout{grid-template-columns:minmax(0,1fr)}.reference-panel{max-width:100%}.reference-panel table{max-width:420px}}
 @media(max-width:640px){.app-shell{padding:6px}.assessment-section{padding:4px}.reference-panel{padding:10px}.score-table td,.score-table th{font-size:clamp(10px,2.85vw,12px)}.score-table tbody th[scope="row"]{padding:3px 2px}.score-option{min-height:30px;padding:2px 1px}.negative-options{gap:2px;padding:1px 0}.negative-options .score-option{min-height:26px}.score-table .score{font-size:14px}.section-heading h2{font-size:1.05rem}.criterion-progress{font-size:.8rem}}
@@ -985,7 +984,7 @@ if(ballardIPhone){
       setRovingOption(option);
     }
     if (candidates.size) {
-      render({allowFlash: false, announce: false});
+      render({announce: false});
       updateRecoveryNotice(!rejected);
     }
   }
@@ -1170,7 +1169,6 @@ if(ballardIPhone){
 
   // Interface: seleção, navegação e apresentação dos resultados.
   const OUTPUT_VALUES = new Map();
-  const FEEDBACK_TIMERS = new Map();
   const STATUS_VALUES = new Map();
   const NAVIGATION_GROUPS = [...NEUROMUSCULAR_GROUPS, ...PHYSICAL_GROUPS, 'genital'];
 
@@ -1184,29 +1182,13 @@ if(ballardIPhone){
     if (element && element.textContent !== text) element.textContent = text;
   }
 
-  function clearFeedback(id) {
-    const timer = FEEDBACK_TIMERS.get(id);
-    if (timer != null) window.clearTimeout(timer);
-    FEEDBACK_TIMERS.delete(id);
-    getElement(id)?.classList.remove('auto-updated');
-  }
-
-  function setComputedOutput(id, value, allowFlash, asHtml = false) {
+  function setComputedOutput(id, value, asHtml = false) {
     const element = getElement(id);
     if (!element || (OUTPUT_VALUES.has(id) && OUTPUT_VALUES.get(id) === value)) return;
-    const previous = OUTPUT_VALUES.get(id);
     OUTPUT_VALUES.set(id, value);
     const content = value == null ? EMPTY : String(value);
     if (asHtml) element.innerHTML = content;
     else element.textContent = content;
-    clearFeedback(id);
-    if (allowFlash && previous != null && value != null) {
-      element.classList.add('auto-updated');
-      FEEDBACK_TIMERS.set(id, window.setTimeout(() => {
-        element.classList.remove('auto-updated');
-        FEEDBACK_TIMERS.delete(id);
-      }, 1000));
-    }
   }
 
   function getCurrentScores() {
@@ -1419,7 +1401,7 @@ if(ballardIPhone){
     }
   }
 
-  function highlightIndexRow(totalScore, allowFlash, parts) {
+  function highlightIndexRow(totalScore, parts) {
     resetIndexTable();
     if (!isFiniteScore(totalScore) || belowTable(totalScore)) return;
     if (totalScore % 5 === 0) {
@@ -1429,8 +1411,8 @@ if(ballardIPhone){
     const index = Math.floor((totalScore / 5) + 3);
     const betweenRow = getElement(`btwn${index}`);
     if (!betweenRow) return;
-    setComputedOutput(`bScore${index}`, totalScore, allowFlash);
-    setComputedOutput(`bWeeks${index}`, formatWeeksExact(parts?.exactWeeks), allowFlash);
+    setComputedOutput(`bScore${index}`, totalScore);
+    setComputedOutput(`bWeeks${index}`, formatWeeksExact(parts?.exactWeeks));
     betweenRow.style.display = '';
     betweenRow.classList.add('is-active');
   }
@@ -1483,25 +1465,25 @@ if(ballardIPhone){
   }
 
   let lastAssessment = null;
-  function render({ allowFlash = true, announce = true } = {}) {
+  function render({ announce = true } = {}) {
     const scores = getCurrentScores();
     updatePendingCriterionColors(scores);
     const neu = calculateNeuromuscularPartialScore(scores);
     const phy = calculatePhysicalPartialScore(scores);
     const total = calculateTotalScore(scores);
     lastAssessment = {scores, neu, phy, total, parts:splitWeeksAndDays(total)};
-    presentAssessment(lastAssessment, allowFlash, announce);
+    presentAssessment(lastAssessment, announce);
   }
 
-  function presentAssessment({scores, neu, phy, total, parts}, allowFlash, announce) {
+  function presentAssessment({scores, neu, phy, total, parts}, announce) {
     SCORING_GROUPS.forEach((group) => setText(`${group}Num`, scores[group]));
     [['nScore', neu], ['nScore2', neu], ['pScore', phy], ['pScore2', phy],
       ['totScore', total], ['topNeu', neu], ['topPhy', phy], ['topTot', total]]
-      .forEach(([id, value]) => setComputedOutput(id, value, allowFlash));
-    setComputedOutput('topWeeks', total == null ? null : formatWeeksDetailed(total, parts), allowFlash, true);
+      .forEach(([id, value]) => setComputedOutput(id, value));
+    setComputedOutput('topWeeks', total == null ? null : formatWeeksDetailed(total, parts), true);
     const counts = updateProgress(scores);
     updateResultStatus(counts, total);
-    highlightIndexRow(total, allowFlash, parts);
+    highlightIndexRow(total, parts);
     announceResults(neu, phy, total, counts, announce, parts);
   }
 
@@ -1632,7 +1614,6 @@ if(ballardIPhone){
   }
 
   function resetAll({ initial = false } = {}) {
-    Array.from(FEEDBACK_TIMERS.keys()).forEach(clearFeedback);
     OUTPUT_VALUES.clear();
     SCORING_GROUPS.forEach((group) => {
       UI_STATE.selected[group] = null;
@@ -1644,7 +1625,7 @@ if(ballardIPhone){
       const first = getOptions(group)[0];
       if (first) setRovingOption(first);
     });
-    render({ allowFlash: false, announce: !initial });
+    render({ announce: !initial });
     if (!initial) { focusOption(getElement('option-posture0'), { suppressVerticalScroll: true }); window.scrollTo(0,0); }
     updateRecoveryNotice(false);
     highlightNextUnfilled();
@@ -1706,7 +1687,7 @@ if(ballardIPhone){
 
   window.BallardI18n.onUpdate = () => {
     OUTPUT_VALUES.clear(); STATUS_VALUES.clear();
-    if (lastAssessment) presentAssessment(lastAssessment, false, true);
+    if (lastAssessment) presentAssessment(lastAssessment, true);
     updateRecoveryNotice(recoveredSession); updateSummaryHeight();
   };
   document.addEventListener('DOMContentLoaded', init);
